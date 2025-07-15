@@ -499,10 +499,6 @@ struct ParameterTraits<XCOMParDAT_IMU> {
     static constexpr uint16_t Id = XCOMPAR_PARDAT_IMU;
 };
 template<>
-struct ParameterTraits<XCOMParEKF_MAGATTAID> {
-    static constexpr uint16_t Id = XCOMPAR_PAREKF_MAGATTAID;
-};
-template<>
 struct ParameterTraits<XCOMParDAT_SYSSTAT> {
     static constexpr uint16_t Id = XCOMPAR_PARDAT_SYSSTAT;
 };

@@ -501,6 +501,25 @@ XCOMCmd_EXTAID_VEL XComState::get_xcomcmd_extaid_vel_ned(const double& timestamp
     complete_message(frame);
     return frame;
 }
+XCOMCmd_EXTAID_VEL2 XComState::get_xcomcmd_extaid_vel_ned_2(const double& timestamp, uint16_t timemode, const std::array<double, 3>& vel,
+                                                            const std::array<double, 3>& vel_stddev, const std::array<double, 3>& leverarm,
+                                                            const std::array<double, 3>& leverarm_stddev) {
+    XCOMCmd_EXTAID_VEL2 frame{};
+    build_header(frame, 0.0, 0, XComMessageID::XCOM_MSGID_COMMAND, XComLogTrigger::XCOM_CMDLOG_TRIG_SYNC);
+    frame.cmd_header.cmd_id    = XCOM_CMDID_EXTAID;
+    frame.cmd_header.specific  = 0;
+    frame.command_parameter_id = XCOM_CMDEXTAID_VEL_NED2;
+    frame.time_stamp           = timestamp;
+    frame.time_mode            = timemode;
+    for(int i = 0; i < 3; i++) {
+        frame.velocity[i]         = vel[i];
+        frame.velocity_stddev[i]  = vel_stddev[i];
+        frame.lever_arm[i]        = leverarm[i];
+        frame.lever_arm_stddev[i] = leverarm_stddev[i];
+    }
+    complete_message(frame);
+    return frame;
+}
 XCOMCmd_EXTAID_VELBODY XComState::get_xcomcmd_extaid_vel_body(const double& timestamp, uint16_t timemode, const std::array<double, 3>& vel,
                                                               const std::array<double, 3>& vel_stddev,
                                                               const std::array<double, 3>& leverarm,

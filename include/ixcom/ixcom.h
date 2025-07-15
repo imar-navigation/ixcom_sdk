@@ -132,6 +132,9 @@ public:
                                               const double& heading_stddev);
     XCOMCmd_EXTAID_VEL get_xcomcmd_extaid_vel_ned(const double& timestamp, uint16_t timemode, const std::array<double, 3>& vel,
                                                   const std::array<double, 3>& vel_stddev);
+    XCOMCmd_EXTAID_VEL2 get_xcomcmd_extaid_vel_ned_2(const double& timestamp, uint16_t timemode, const std::array<double, 3>& vel,
+                                                     const std::array<double, 3>& vel_stddev, const std::array<double, 3>& leverarm,
+                                                     const std::array<double, 3>& leverarm_stddev);
     XCOMCmd_EXTAID_VELBODY get_xcomcmd_extaid_vel_body(const double& timestamp, uint16_t timemode, const std::array<double, 3>& vel,
                                                        const std::array<double, 3>& vel_stddev, const std::array<double, 3>& leverarm,
                                                        const std::array<double, 3>& leverarm_stddev);

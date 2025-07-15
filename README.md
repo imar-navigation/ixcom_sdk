@@ -6,7 +6,7 @@ This SDK contains an example for communication over the binary iXCOM protocol vi
 
 ## Download
 
-Download the SDK from the [package registry](https://gitlab.my.imar.de/inat_dev/ixcom_sdk/-/packages) or from [GitHub](https://github.com/imar-navigation/ixcom_sdk)
+Download the SDK from [GitHub](https://github.com/imar-navigation/ixcom_sdk)
 
 
 ## Build instructions
@@ -14,7 +14,7 @@ Download the SDK from the [package registry](https://gitlab.my.imar.de/inat_dev/
 The following instructions build a library (libxcom.a) as well as two executables using sources or the built library, respectively.
 
 ```
-git clone https://gitlab.my.imar.de/inat_dev/ixcom_sdk ixcom_sdk
+git clone git@github.com:imar-navigation/ixcom_sdk.git ixcom_sdk
 cd ixcom_sdk
 mkdir build && cd build
 cmake -DCMAKE_BUILD_TYPE=Release .. && make -j8
