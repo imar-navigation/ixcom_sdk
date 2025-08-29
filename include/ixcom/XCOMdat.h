@@ -387,7 +387,8 @@ enum XCOMcmd_Extaid {
     XCOM_CMDEXTAID_VEL_ECEF2    = 0x000D,   /**< External velocity aiding in ECEF frame */
     XCOM_CMDEXTAID_VEL_NED2     = 0x000E,   /**< External velocity aiding in NED frame. */
     XCOM_CMDEXTAID_HGT2         = 0x000F,   /**< External height aiding.*/
-    XCOM_CMDEXTAID_MAX          = XCOM_CMDEXTAID_HGT2
+    XCOM_CMDEXTAID_MAGFIELD     = 0x0010,   /**< External magnetic field aiding.*/
+    XCOM_CMDEXTAID_MAX          = XCOM_CMDEXTAID_MAGFIELD
 };
 /**
  * XCOM Parameter
@@ -2829,6 +2830,7 @@ typedef struct XCOM_STRUCT_PACK {
     XCOMHeader header;                 /**< XCOM header */
     double time;                       /**< External magnetic sensor's timestamp [s] */
     float magnetic_field[3];           /**< Magnetic field vector [uT] */
+    float magnetic_heading;            /**< Magnetic heading (calculated from magnetic field values) [rad] */
     uint8_t measurement_valid;         /**< Magnetic measurements valid/invalid */
     uint8_t calib_state;               /**< 3D-calibration state */
     uint8_t reserved[6];               /**< Reserved for further use */
@@ -3268,6 +3270,38 @@ typedef struct XCOM_STRUCT_PACK {
     double lever_arm_stddev[3];     /**< Standard deviation of lever arm in x,y,z-direction [m] */
     XCOMFooter footer;
 } XCOMCmd_EXTAID_HEIGHT2;
+/**
+ * External barometric height aiding
+ */
+typedef struct XCOM_STRUCT_PACK {
+    XCOMHeader header;              /**< XCOM header */
+    XCOMCmdHeader cmd_header;       /**< XCOM command header */
+    double time_stamp;              /**< Time at which the measurement was valid [sec]  */
+    uint16_t time_mode;             /**< Time mode <time_stamp>:
+                                           0 = Absolute GPS timestamp
+                                           1 = Latency */
+    uint16_t command_parameter_id;  /**< ID = XCOM_CMDEXTAID_HGT */
+    double height;                  /**< External barometric height [m] */
+    double height_stddev;           /**< Standard deviation of external barometric height aiding [m] */
+    double lever_arm[3];            /**< Lever arm in x,y,z-direction [m] */
+    double lever_arm_stddev[3];     /**< Standard deviation of lever arm in x,y,z-direction [m] */
+    XCOMFooter footer;
+} XCOMCmd_EXTAID_BAROALT;
+/**
+ * External magnetic field aiding
+ */
+typedef struct XCOM_STRUCT_PACK {
+    XCOMHeader header;              /**< XCOM header */
+    XCOMCmdHeader cmd_header;       /**< XCOM command header */
+    double time_stamp;              /**< Time at which the measurement was valid [sec]  */
+    uint16_t time_mode;             /**< Time mode <time_stamp>:
+                                           0 = Absolute GPS timestamp
+                                           1 = Latency */
+    uint16_t command_parameter_id;  /**< ID = XCOM_CMDEXTAID_HGT */
+    double magnetic_field[3];       /**< Magnetic field vector [uT] */
+    double magnetic_field_stddev[3];/**< Standard deviation of magnetic field vector [uT] */
+    XCOMFooter footer;
+} XCOMCmd_EXTAID_MAGFIELD;
 /**
  * ******************************************************************************************
  * XCOM parameter definition
