@@ -14,13 +14,16 @@
 #include <ixcom/command_handler.h>
 #include <ixcom/ixcom.h>
 #include <ixcom/message_handler.h>
+#include <ixcom/parameter_handler.h>
 #include <ixcom/response_handler.h>
 #include <ixcom/tcp_client.h>
 using XComMessages = xcom::MessageHandler<XCOMmsg_GNSSSOL, XCOMmsg_GNSSTIME, XCOMmsg_SYSSTAT>;
-class XComMsgHandler : public XComMessages, xcom::CommandHandler, xcom::ResponseHandler {
+using XComParameters = xcom::ParameterHandler<XCOMParSYS_PRJNUM, XCOMParDAT_VEL>;
+class XComMsgHandler : public XComMessages, XComParameters, xcom::CommandHandler, xcom::ResponseHandler {
 public:
     explicit XComMsgHandler(xcom::XComState& state)
-        : MessageHandler(&state),
+        : XComMessages(&state),
+          XComParameters(&state),
           xcom::CommandHandler(&state),
           xcom::ResponseHandler(&state),
           _xcom(state) {}
@@ -54,8 +57,25 @@ private:
         }
     }
     void handle_command(uint16_t cmd_id, std::size_t frame_len, uint8_t* frame) noexcept override {
-        std::cout << "Command received"
-                  << "\n";
+        std::cout << "Command received" << "\n";
+    }
+    void handle_xcom_param(const XCOMParSYS_PRJNUM& param) noexcept override {
+        std::cout << "Project Number: " << param.payload << "\n";
+    }
+    void handle_xcom_param(const XCOMParDAT_VEL& param) noexcept override {
+        XCOM_PARDAT_VEL_Mode vel_mode = static_cast<XCOM_PARDAT_VEL_Mode>(param.mode);
+        if(vel_mode != XCOM_PARDAT_VEL_Mode::XCOM_PARDAT_VEL_BODY) {
+            std::cout << "setting INS velocity frame type to BODY" << "\n";
+            auto p_set = _xcom.get_generic_param<XCOMParDAT_VEL>();
+            p_set.param_header.param_id = XCOMPAR_PARDAT_VEL;
+            p_set.param_header.is_request = 0;
+            p_set.mode = XCOM_PARDAT_VEL_Mode::XCOM_PARDAT_VEL_BODY;
+            _xcom.send_message(p_set);
+            // doublecheck
+            _xcom.send_message(_xcom.get_generic_param<XCOMParDAT_VEL>());
+        } else {
+            std::cout << "INS velocity frame type is set to BODY" << "\n";
+        }
     }
     void handle_response(XCOMResp response) noexcept override {
         if(response == XCOMResp::OK) {
@@ -72,6 +92,9 @@ private:
                 // add sysstat
                 auto cmd_add_sysstat = _xcom.get_xcomcmd_enablelog(XCOM_MSGID_SYSSTAT, XComLogTrigger::XCOM_CMDLOG_TRIG_SYNC, 500);
                 _xcom.send_message(cmd_add_sysstat);
+                // get a parameter
+                _xcom.send_message(_xcom.get_generic_param<XCOMParSYS_PRJNUM>());
+                _xcom.send_message(_xcom.get_generic_param<XCOMParDAT_VEL>());
             }
             _init_done = true;
         } else {
