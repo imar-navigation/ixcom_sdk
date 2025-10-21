@@ -3424,7 +3424,7 @@ typedef struct XCOM_STRUCT_PACK {
 typedef struct XCOM_STRUCT_PACK {
     XCOMHeader header;          /**< XCOM header */
     XCOMParHeader param_header; /**< XCOM parameter header */
-    uint8_t payload[32];        /**< System’s manufacturing date with format jjjj-mm[-dd] */
+    uint8_t payload[32];        /**< System’s manufacturing date with format [dd.]mm.jjjj */
     XCOMFooter footer;
 } XCOMParSYS_MFG;
 /**
@@ -3514,7 +3514,7 @@ typedef struct XCOM_STRUCT_PACK {
     XCOMParHeader param_header; /**< XCOM parameter header */
     uint16_t password;          /**< Reserved for further use */
     uint16_t reserved1;         /**< Reserved for further use */
-    uint8_t payload[32];        /**< System’s calibration date with format jjjj-mm[-dd] */
+    uint8_t payload[32];        /**< System’s calibration date with format [dd.]mm.jjjj */
     XCOMFooter footer;
 } XCOMParSYS_CALDATE;
 /**

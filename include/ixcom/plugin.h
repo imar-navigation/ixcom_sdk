@@ -504,7 +504,7 @@ typedef struct XCOM_STRUCT_PACK {
     double uc_timer;          /**< TEC contoroller uptime in [s] */
     uint32_t fw_version;      /**< TEC controller firmware version */
     uint32_t checksum_eeprom; /**< EEPROM checksum */
-    uint8_t reserved[4];      /**< Reserved for further use */
+    float primary_voltage;    /**< Primary voltage in V */
     XCOMFooter footer;
 } XCOMmsg_TECDATA;
 typedef struct XCOM_STRUCT_PACK {
