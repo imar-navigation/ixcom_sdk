@@ -4966,6 +4966,7 @@ typedef struct XCOM_STRUCT_PACK {
 #define PAREKF_VMP_MASK_POSITION      0x0001
 #define PAREKF_VMP_MASK_VELOCITY      0x0002
 #define PAREKF_VMP_MASK_SPECIFICFORCE 0x0004
+#define PAREKF_VMP_MASK_USE_DOMG      0x0008
 typedef struct XCOM_STRUCT_PACK {
     XCOMHeader header;                  /**< XCOM header */
     union {
@@ -6345,7 +6346,8 @@ typedef struct XCOM_STRUCT_PACK {
     XCOMHeader header;          /**< XCOM header */
     XCOMParHeader param_header; /**< XCOM parameter header */
     uint8_t protocol_version;   /**< ABD protocol version */
-    uint8_t reserved[3];       /**< Reserved for further use */
+    uint16_t serial_id;          /**< Serial ID */
+    uint8_t reserved;           /**< Reserved for further use */
     XCOMFooter footer;
 } XCOMParXCOM_ABDVERSION;
 /**
