@@ -48,7 +48,8 @@ private:
         }
         auto data = xcom::XComState::process_msg_sysstat(_xcom.get_payload(), _xcom.get_payload_length());
         if(data.has_value()) {
-            std::cout << "global status from SYSSTAT msg: " << std::to_string(data.value().global_status) << "\n";
+            std::cout << "global status from SYSSTAT msg: " << std::to_string(data.value().global_status.value) << "\n";
+            std::cout << "ALIGNMODE (from global status) from SYSSTAT msg: " << std::to_string(data.value().global_status.bits.ALIGNMODE) << "\n";
             if(data.value().status_remaining_aligntime.has_value()) {
                 printf("Remaining alignment time: %lf\n", data.value().status_remaining_aligntime.value());
             }

@@ -342,7 +342,7 @@ std::optional<XComState::system_status> XComState::process_msg_sysstat(const uin
         sysstat.status_system2.emplace(*reinterpret_cast<const uint32_t*>(&data[idx]));
         idx += sizeof(uint32_t);
     }
-    sysstat.global_status = *reinterpret_cast<const uint32_t*>(&data[len - sizeof(XCOMFooter)]);
+    sysstat.global_status.value = *reinterpret_cast<const uint32_t*>(&data[len - sizeof(XCOMFooter)]);
     return sysstat;
 }
 std::tuple<std::vector<XCOMmsg_CANGATEWAY_MsgType>, XCOMGlobalStatus> XComState::process_cangateway(const XCOMmsg_CANGATEWAY& msg) {

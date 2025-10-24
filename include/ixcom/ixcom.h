@@ -100,7 +100,10 @@ public:
         std::optional<std::array<uint32_t, 4>> status_addimu{};
         std::optional<float> status_remaining_aligntime{};
         std::optional<uint32_t> status_system2{};
-        uint16_t global_status = 0;
+        union {
+            XCOMGlobalStatus bits;
+            uint16_t value;
+        } global_status;
     };
     static std::optional<system_status> process_msg_sysstat(const uint8_t* data, std::size_t len);
     static std::tuple<std::vector<XCOMmsg_CANGATEWAY_MsgType>, XCOMGlobalStatus> process_cangateway(const XCOMmsg_CANGATEWAY& msg);
