@@ -18,7 +18,7 @@
 #include <ixcom/response_handler.h>
 #include <ixcom/tcp_client.h>
 using XComMessages = xcom::MessageHandler<XCOMmsg_GNSSSOL, XCOMmsg_GNSSTIME, XCOMmsg_SYSSTAT>;
-using XComParameters = xcom::ParameterHandler<XCOMParSYS_PRJNUM, XCOMParDAT_VEL>;
+using XComParameters = xcom::ParameterHandler<XCOMParDAT_SYSSTAT, XCOMParSYS_PRJNUM, XCOMParDAT_VEL>;
 class XComMsgHandler : public XComMessages, XComParameters, xcom::CommandHandler, xcom::ResponseHandler {
 public:
     explicit XComMsgHandler(xcom::XComState& state)
@@ -31,33 +31,54 @@ public:
 private:
     xcom::XComState& _xcom;
     bool _init_done = false;
+    uint32_t sysstat_mode = 0;
     void handle_xcom_msg(const XCOMmsg_GNSSSOL& msg) noexcept override {
         auto t = xcom::XComState::get_timestamp(msg);
-        std::cout << "GNSSSOL received: tow:" << t << "; " << msg.sats_tracked << "satellites tracked\n";
+        std::cout << "GNSSSOL received: tow: " << t << ", " << std::to_string(msg.sats_tracked) << " sats tracked, " << std::to_string(msg.sats_used) << " sats used\n";
     }
     void handle_xcom_msg(const XCOMmsg_GNSSTIME& msg) noexcept override {
+        std::cout << "global status from GNSSTIME msg: " << std::to_string(msg.footer.global_status.value) << "\n";
         auto t = xcom::XComState::get_timestamp(msg);
-        std::cout << "GNSSTIME received: tow:" << t << "; " << msg.utc_status << "\n";
+        std::cout << "GNSSTIME received: tow: " << t << ", GNSS time status: " << msg.utc_status << "\n";
     }
     void handle_xcom_msg(const XCOMmsg_SYSSTAT& msg) noexcept override {
+        std::cout << "sysstat mode: " << std::to_string(sysstat_mode) << "\n";
+        if(sysstat_mode == 0){
+            set_sysstat_mode();
+        }
         auto data = xcom::XComState::process_msg_sysstat(_xcom.get_payload(), _xcom.get_payload_length());
         if(data.has_value()) {
+            std::cout << "global status from SYSSTAT msg: " << std::to_string(data.value().global_status) << "\n";
             if(data.value().status_remaining_aligntime.has_value()) {
                 printf("Remaining alignment time: %lf\n", data.value().status_remaining_aligntime.value());
             }
             if(data.value().status_imu.has_value()) {
-                // ...
+                std::cout << "imu status: " << std::to_string(data.value().status_imu.value()) << "\n";
             }
             if(data.value().status_gnss.has_value()) {
-                // ...
+                std::cout << "gnss status: " << std::to_string(data.value().status_gnss.value()) << "\n";
             }
             if(data.value().status_ekfaiding.has_value()) {
-                // ...
+                std::cout << "ekf aiding status lo: " << std::to_string(data.value().status_ekfaiding.value()[0]) << "\n";
+                std::cout << "ekf aiding status hi " << std::to_string(data.value().status_ekfaiding.value()[1]) << "\n";
             }
         }
     }
     void handle_command(uint16_t cmd_id, std::size_t frame_len, uint8_t* frame) noexcept override {
         std::cout << "Command received" << "\n";
+    }
+    void handle_xcom_param(const XCOMParDAT_SYSSTAT& param) {
+        if(param.mode == (sysstat_mode |
+                        PARDAT_SYSSTAT_MASK_IMU |
+                        PARDAT_SYSSTAT_MASK_GNSS |
+                        PARDAT_SYSSTAT_MASK_REMALIGNTIME |
+                        PARDAT_SYSSTAT_MASK_EKFAIDING)) {
+            std::cout << "sysstat mode ok" << "\n";
+            sysstat_mode = param.mode;
+        } else {
+            std::cout << "setting sysstat mode" << "\n";
+            set_sysstat_mode();
+        }
     }
     void handle_xcom_param(const XCOMParSYS_PRJNUM& param) noexcept override {
         std::cout << "Project Number: " << param.payload << "\n";
@@ -90,7 +111,7 @@ private:
                 auto cmd_add_gnsstime = _xcom.get_xcomcmd_enablelog(XCOM_MSGID_GNSSTIME, XComLogTrigger::XCOM_CMDLOG_TRIG_EVENT, 1);
                 _xcom.send_message(cmd_add_gnsstime);
                 // add sysstat
-                auto cmd_add_sysstat = _xcom.get_xcomcmd_enablelog(XCOM_MSGID_SYSSTAT, XComLogTrigger::XCOM_CMDLOG_TRIG_SYNC, 500);
+                auto cmd_add_sysstat = _xcom.get_xcomcmd_enablelog(XCOM_MSGID_SYSSTAT, XComLogTrigger::XCOM_CMDLOG_TRIG_SYNC, 100);
                 _xcom.send_message(cmd_add_sysstat);
                 // get a parameter
                 _xcom.send_message(_xcom.get_generic_param<XCOMParSYS_PRJNUM>());
@@ -103,7 +124,24 @@ private:
             _xcom.forced_exit();
         }
     }
+    void set_sysstat_mode() {
+        auto p_set = _xcom.get_generic_param<XCOMParDAT_SYSSTAT>();
+        p_set.param_header.param_id = XCOMPAR_PARDAT_SYSSTAT;
+        p_set.param_header.is_request = 0;
+        p_set.mode = sysstat_mode |
+                PARDAT_SYSSTAT_MASK_IMU |
+                PARDAT_SYSSTAT_MASK_GNSS |
+                PARDAT_SYSSTAT_MASK_REMALIGNTIME |
+                PARDAT_SYSSTAT_MASK_EKFAIDING;
+
+        _xcom.send_message(p_set);
+        // doublecheck
+        auto p_get = _xcom.get_generic_param<XCOMParDAT_SYSSTAT>();
+        p_get.param_header.param_id = XCOMPAR_PARDAT_SYSSTAT;
+        _xcom.send_message(p_get);
+    }
 };
+
 int main(int argc, char *argv[]) {
     xcom::XComState xcom;
     if(!xcom.initialize()) {
