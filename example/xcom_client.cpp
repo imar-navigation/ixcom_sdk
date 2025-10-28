@@ -60,12 +60,10 @@ private:
                 std::cout << "gnss status: " << std::to_string(data.value().status_gnss.value()) << "\n";
             }
             if(data.value().status_ekfaiding.has_value()) {
-                std::cout << "ekf aiding status lo: " << std::to_string(data.value().status_ekfaiding.value()[0]) << "\n";
-                std::cout << "ekf aiding status hi " << std::to_string(data.value().status_ekfaiding.value()[1]) << "\n";
-                XCOMEkfAidingStatHi hi = reinterpret_cast<XCOMEkfAidingStatHi&>(data.value().status_ekfaiding.value()[1]);
-                std::cout << "ExtPosUpd: " << std::to_string(hi.EXTPOS_UPD) << "\n";
-                XCOMEkfAidingStatLo lo = reinterpret_cast<XCOMEkfAidingStatLo&>(data.value().status_ekfaiding.value()[0]);
-                std::cout << "POSLLH_UPDATE: " << std::to_string(lo.POSLLH_UPDATE) << "\n";
+                std::cout << "ekf aiding status lo: " << std::to_string(data.value().status_ekfaiding.value().lo.value) << "\n";
+                std::cout << "ekf aiding status hi " << std::to_string(data.value().status_ekfaiding.value().hi.value) << "\n";
+                std::cout << "ExtPosUpd: " << std::to_string(data.value().status_ekfaiding.value().hi.bits.EXTPOS_UPD) << "\n";
+                std::cout << "POSLLH_UPDATE: " << std::to_string(data.value().status_ekfaiding.value().lo.bits.POSLLH_UPDATE) << "\n";
             }
         }
     }
