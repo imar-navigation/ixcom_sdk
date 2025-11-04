@@ -18,7 +18,7 @@
 #include <ixcom/response_handler.h>
 #include <ixcom/tcp_client.h>
 using XComMessages = xcom::MessageHandler<XCOMmsg_GNSSSOL, XCOMmsg_GNSSTIME, XCOMmsg_SYSSTAT>;
-using XComParameters = xcom::ParameterHandler<XCOMParDAT_SYSSTAT, XCOMParSYS_PRJNUM, XCOMParDAT_VEL>;
+using XComParameters = xcom::ParameterHandler<XCOMParDAT_SYSSTAT, XCOMParSYS_PRJNUM, XCOMParDAT_VEL, XCOMParEKF_OUTLIER>;
 class XComMsgHandler : public XComMessages, XComParameters, xcom::CommandHandler, xcom::ResponseHandler {
 public:
     explicit XComMsgHandler(xcom::XComState& state)
@@ -31,7 +31,8 @@ public:
 private:
     xcom::XComState& _xcom;
     bool _init_done = false;
-    uint32_t sysstat_mode = 0;
+    uint32_t _sysstat_mode = 0;
+    bool _ekf_rejectionmask_set = false;
     void handle_xcom_msg(const XCOMmsg_GNSSSOL& msg) noexcept override {
         auto t = xcom::XComState::get_timestamp(msg);
         std::cout << "GNSSSOL received: tow: " << t << ", " << std::to_string(msg.sats_tracked) << " sats tracked, " << std::to_string(msg.sats_used) << " sats used\n";
@@ -42,8 +43,8 @@ private:
         std::cout << "GNSSTIME received: tow: " << t << ", GNSS time status: " << msg.utc_status << "\n";
     }
     void handle_xcom_msg(const XCOMmsg_SYSSTAT& msg) noexcept override {
-        std::cout << "sysstat mode: " << std::to_string(sysstat_mode) << "\n";
-        if(sysstat_mode == 0){
+        std::cout << "sysstat mode: " << std::to_string(_sysstat_mode) << "\n";
+        if(_sysstat_mode == 0){
             set_sysstat_mode();
         }
         auto data = xcom::XComState::process_msg_sysstat(_xcom.get_payload(), _xcom.get_payload_length());
@@ -71,13 +72,13 @@ private:
         std::cout << "Command received" << "\n";
     }
     void handle_xcom_param(const XCOMParDAT_SYSSTAT& param) {
-        if(param.mode == (sysstat_mode |
+        if(param.mode == (_sysstat_mode |
                         PARDAT_SYSSTAT_MASK_IMU |
                         PARDAT_SYSSTAT_MASK_GNSS |
                         PARDAT_SYSSTAT_MASK_REMALIGNTIME |
                         PARDAT_SYSSTAT_MASK_EKFAIDING)) {
             std::cout << "sysstat mode ok" << "\n";
-            sysstat_mode = param.mode;
+            _sysstat_mode = param.mode;
         } else {
             std::cout << "setting sysstat mode" << "\n";
             set_sysstat_mode();
@@ -92,13 +93,29 @@ private:
             std::cout << "setting INS velocity frame type to BODY" << "\n";
             auto p_set = _xcom.get_generic_param<XCOMParDAT_VEL>();
             p_set.param_header.param_id = XCOMPAR_PARDAT_VEL;
-            p_set.param_header.is_request = 0;
+            p_set.param_header.is_request = XCOMpar_action::XCOM_PAR_SET;
             p_set.mode = XCOM_PARDAT_VEL_Mode::XCOM_PARDAT_VEL_BODY;
             _xcom.send_message(p_set);
             // doublecheck
             _xcom.send_message(_xcom.get_generic_param<XCOMParDAT_VEL>());
         } else {
             std::cout << "INS velocity frame type is set to BODY" << "\n";
+        }
+    }
+    void handle_xcom_param(const XCOMParEKF_OUTLIER& param) noexcept override {
+        std::cout << "EKF Outlier Rejection Mode: " << std::to_string(param.mode) << "\n";
+        if(!_ekf_rejectionmask_set) {
+            _ekf_rejectionmask_set = true;
+            uint32_t set_mask = PAREKF_OUTLIER_MODEMASK_HEIGHT | PAREKF_OUTLIER_MODEMASK_MAGFIELD;
+            auto p_set = _xcom.get_generic_param<XCOMParEKF_OUTLIER>();
+            p_set.param_header.is_request = XCOMpar_action::XCOM_PAR_SET;
+            p_set.mask = set_mask;
+            // reset outlier rejection mode with:
+            // p_set.mask = 0xffffffff;
+            // p_set.mode = 0xffffffff;
+            _xcom.send_message(p_set);
+            // doublecheck
+            _xcom.send_message(_xcom.get_generic_param<XCOMParEKF_OUTLIER>());
         }
     }
     void handle_response(XCOMResp response) noexcept override {
@@ -119,6 +136,7 @@ private:
                 // get a parameter
                 _xcom.send_message(_xcom.get_generic_param<XCOMParSYS_PRJNUM>());
                 _xcom.send_message(_xcom.get_generic_param<XCOMParDAT_VEL>());
+                _xcom.send_message(_xcom.get_generic_param<XCOMParEKF_OUTLIER>());
             }
             _init_done = true;
         } else {
@@ -130,8 +148,8 @@ private:
     void set_sysstat_mode() {
         auto p_set = _xcom.get_generic_param<XCOMParDAT_SYSSTAT>();
         p_set.param_header.param_id = XCOMPAR_PARDAT_SYSSTAT;
-        p_set.param_header.is_request = 0;
-        p_set.mode = sysstat_mode |
+        p_set.param_header.is_request = XCOMpar_action::XCOM_PAR_SET;
+        p_set.mode = _sysstat_mode |
                 PARDAT_SYSSTAT_MASK_IMU |
                 PARDAT_SYSSTAT_MASK_GNSS |
                 PARDAT_SYSSTAT_MASK_REMALIGNTIME |
@@ -139,9 +157,11 @@ private:
 
         _xcom.send_message(p_set);
         // doublecheck
-        auto p_get = _xcom.get_generic_param<XCOMParDAT_SYSSTAT>();
-        p_get.param_header.param_id = XCOMPAR_PARDAT_SYSSTAT;
-        _xcom.send_message(p_get);
+        _xcom.send_message(_xcom.get_generic_param<XCOMParDAT_SYSSTAT>());
+        // get_generic_param sets the ID and XCOMpar_action::XCOM_PAR_GET as default value
+        // auto p_get = _xcom.get_generic_param<XCOMParDAT_SYSSTAT>();
+        // p_get.param_header.param_id = XCOMPAR_PARDAT_SYSSTAT;
+        // _xcom.send_message(p_get);
     }
 };
 
@@ -189,7 +209,6 @@ int main(int argc, char *argv[]) {
             exit = true;
         }
     }
-    std::cerr << "Unable to find a free XCOM channel"
-              << "\n";
+    std::cerr << "Unable to find a free XCOM channel" << "\n";
     return EXIT_FAILURE;
 }
