@@ -14,7 +14,7 @@ Download the SDK from [GitHub](https://github.com/imar-navigation/ixcom_sdk)
 Follow these instructions to build a library (libxcom.a) as well as two executables using sources or the built library, respectively.  
 
 ```
-git clone git@github.com:imar-navigation/ixcom_sdk.git ixcom_sdk
+git clone https://github.com/imar-navigation/ixcom_sdk.git ixcom_sdk
 cd ixcom_sdk
 mkdir build && cd build
 cmake -DCMAKE_BUILD_TYPE=Release .. && make -j8
